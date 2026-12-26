@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Sistem Absensi Asisten Lab SI - STMIK Jakarta STI&K</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 56px;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+      background: var(--primary); color: #fff;
+      display: grid; place-items: center; font-weight: 800; font-size: 15px;
+    }
+    .brand h1 { font-size: 15px; font-weight: 700; color: var(--text); line-height: 1.25; }
+    .brand p { font-size: 11.5px; color: var(--muted); }
+
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 8px 12px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      cursor: pointer; transition: 0.15s ease; white-space: nowrap;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-emerald { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+    .btn-emerald:hover { background: #047857; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      border: 1px solid var(--border); background: #f8fafc; color: var(--muted);
+    }
+    .status-pill.connected { background: var(--emerald-soft); border-color: #a7f3d0; color: var(--emerald); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+    /* Container & Tabs */
+    .container { max-width: 1200px; margin: 16px auto; padding: 0 14px; }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex: 1 0 auto;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+      white-space: nowrap;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Grid & Cards */
+    .grid-main { display: grid; grid-template-columns: 390px 1fr; gap: 16px; align-items: start; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .card-title {
+      font-size: 15px; font-weight: 700; margin-bottom: 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    }
+
+    /* Form Controls */
+    .form-group { margin-bottom: 13px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 5px; }
+    input[type="text"], input[type="date"], input[type="month"], input[type="url"], select, textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 14px; color: var(--text); background: #fff; outline: none;
+      min-height: 40px;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12); }
+
+    /* Toggle Buttons (Lab, Peran, Shift) */
+    .seg-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .seg-btn {
+      padding: 9px 8px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff;
+      font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; color: #475569;
+      min-height: 40px;
+    }
+    .seg-btn.active-lab { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .seg-btn.active-a { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .seg-btn.active-i { background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald); }
+
+    .shift-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .shift-btn {
+      padding: 9px 4px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff;
+      cursor: pointer; text-align: center; transition: 0.15s;
+    }
+    .shift-btn strong { display: block; font-size: 12.5px; color: var(--text); }
+    .shift-btn span { display: block; font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+    .shift-btn.active { background: var(--primary); border-color: var(--primary); }
+    .shift-btn.active strong, .shift-btn.active span { color: #fff; }
+
+    .schedule-hint {
+      background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px;
+      padding: 9px 10px; font-size: 12px; color: #334155; margin-bottom: 12px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    }
+
+    .inval-box {
+      background: var(--amber-soft); border: 1px solid #fde68a;
+      border-radius: 9px; padding: 11px 12px; margin-bottom: 14px;
+    }
+    .inval-check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #92400e; cursor: pointer; }
+    .inval-check input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--amber); }
+    .inval-fields { margin-top: 10px; display: none; }
+    .inval-fields.show { display: block; }
+
+    /* Table & Badges */
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .filter-bar input, .filter-bar select { width: auto; flex: 1; min-width: 130px; }
+
+    .rekap-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th { background: #f8fafc; color: #475569; font-weight: 700; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .badge-a { background: var(--primary-soft); color: var(--primary); }
+    .badge-i { background: var(--emerald-soft); color: var(--emerald); }
+    .badge-inval { background: var(--amber-soft); color: var(--amber); border: 1px solid #fcd34d; }
+    .badge-lab { background: #f1f5f9; color: #334155; }
+
+    /* Shift Monitoring Cards */
+    .monitor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .monitor-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: #fff; }
+    .monitor-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 10px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 14px; max-width: 560px; width: 100%;
+      padding: 20px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .close-btn { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--muted); padding: 4px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 16px; left: 50%; transform: translate(-50%, 140%);
+      background: #0f172a; color: #fff; padding: 11px 16px; border-radius: 10px;
+      font-size: 13px; font-weight: 500; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.25);
+      z-index: 60; transition: transform 0.25s ease; max-width: 92vw; text-align: center;
+    }
+    .toast.show { transform: translate(-50%, 0); }
+
+    /* =========================================
+       RESPONSIVE MOBILE & TABLET BREAKPOINTS
+       ========================================= */
+    @media (max-width: 920px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      .topbar-inner { padding: 10px 12px; }
+      .brand h1 { font-size: 14px; }
+      .brand p { font-size: 11px; }
+
+      .actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+      .status-pill {
+        grid-column: 1 / -1;
+        justify-content: center;
+        padding: 4px 10px;
+      }
+      .actions .btn-sm {
+        width: 100%;
+        padding: 7px 6px;
+        font-size: 11.5px;
+      }
+
+      .container { padding: 0 10px; margin-top: 12px; }
+      .card { padding: 14px 12px; }
+
+      /* Ubah form 2 kolom jadi 1 kolom agar lega di layar HP */
+      .form-row { grid-template-columns: 1fr; gap: 11px; }
+
+      /* Cegah auto-zoom browser HP saat klik input */
+      input[type="text"], input[type="date"], input[type="month"], input[type="url"], select, textarea {
+        font-size: 16px;
+      }
+
+      /* Shift 2 kolom di layar sangat kecil agar jam terbaca jelas */
+      .shift-grid { grid-template-columns: repeat(2, 1fr); }
+
+      .filter-bar input, .filter-bar select { width: 100%; flex: 1 1 100%; }
+      .filter-bar .btn { width: 100%; }
+
+      .rekap-controls { width: 100%; }
+      .rekap-controls input[type="month"] { flex: 1; }
+      .rekap-controls .btn { flex: 1; }
+
+      th, td { padding: 8px 9px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">SI</div>
+        <div>
+          <h1>Absensi Asisten Lab SI / MI</h1>
+          <p>STMIK Jakarta STI&K • Ganjil 2026/2027 (6 Shift • 19 Aslab)</p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <div id="syncStatus" class="status-pill connected" title="Status koneksi Google Sheets">
+          <span class="dot"></span>
+          <span id="syncStatusText">Terhubung Google Sheets</span>
+        </div>
+        <button class="btn btn-sm" onclick="syncFromSheets()" id="btnRefresh">↻ Sinkron</button>
+        <button class="btn btn-sm" onclick="exportExcelLog()">📊 Excel</button>
+        <button class="btn btn-emerald btn-sm" onclick="openSheetsModal()">⚙ Sheets</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Navigation Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('absensi', this)">📝 Form & Riwayat</button>
+      <button class="tab-btn" onclick="switchTab('monitoring', this)">🕒 Monitoring Shift</button>
+      <button class="tab-btn" onclick="switchTab('rekap', this)">📊 Rekap 19 Aslab</button>
+      <button class="tab-btn" onclick="switchTab('jadwal', this)">📅 Jadwal Lab</button>
+    </div>
+
+    <!-- TAB 1: FORM & RIWAYAT -->
+    <section id="tab-absensi" class="tab-panel active">
+      <div class="grid-main">
+        <!-- Form Card -->
+        <div class="card">
+          <div class="card-title">
+            <span>Input Presensi Praktikum</span>
+            <span id="dayBadge" class="badge badge-a">Senin</span>
+          </div>
+
+          <form id="absensiForm" onsubmit="handleSubmit(event)">
+            <div class="form-row form-group">
+              <div>
+                <label for="tanggal">Tanggal</label>
+                <input type="date" id="tanggal" required onchange="onScheduleParamChange()" />
+              </div>
+              <div>
+                <label>Ruang Lab</label>
+                <div class="seg-group">
+                  <button type="button" class="seg-btn active-lab" id="btnLab1" onclick="selectLab('Lab 1')">Lab 1</button>
+                  <button type="button" class="seg-btn" id="btnLab2" onclick="selectLab('Lab 2')">Lab 2</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Pilih Shift (1 – 6)</label>
+              <div class="shift-grid" id="shiftGrid"></div>
+            </div>
+
+            <div class="schedule-hint" id="scheduleHint">
+              <span id="hintText">Jadwal: Memuat...</span>
+              <button type="button" class="btn btn-sm" id="btnSwitchLab" style="display:none" onclick="switchOtherLab()"></button>
+            </div>
+
+            <div class="form-group">
+              <label for="namaAslab">Nama Asisten Lab (19 Orang)</label>
+              <select id="namaAslab" required></select>
+            </div>
+
+            <div class="form-group">
+              <label>Peran Bertugas Sesi Ini</label>
+              <div class="seg-group">
+                <button type="button" class="seg-btn active-a" id="btnPeranA" onclick="selectPeran('A')">Asisten Lab (A)</button>
+                <button type="button" class="seg-btn" id="btnPeranI" onclick="selectPeran('I')">Instruktur (I)</button>
+              </div>
+            </div>
+
+            <div class="form-row form-group">
+              <div>
+                <label for="kelasSelect">Kelas</label>
+                <select id="kelasSelect" onchange="toggleManualInput('kelas')"></select>
+                <input type="text" id="kelasManual" placeholder="Ketik kelas manual..." style="display:none; margin-top:6px" />
+              </div>
+              <div>
+                <label for="matkulSelect">Mata Kuliah</label>
+                <select id="matkulSelect" onchange="toggleManualInput('matkul')"></select>
+                <input type="text" id="matkulManual" placeholder="Ketik matkul manual..." style="display:none; margin-top:6px" />
+              </div>
+            </div>
+
+            <!-- Inval / Gantiin Shift -->
+            <div class="inval-box">
+              <label class="inval-check">
+                <input type="checkbox" id="isInval" onchange="toggleInval()" />
+                <span>Gantiin Shift Rekan (Inval)</span>
+              </label>
+              <div class="inval-fields" id="invalFields">
+                <div class="form-group" style="margin-bottom:8px">
+                  <label for="digantikanSelect">Asisten yang Digantikan</label>
+                  <select id="digantikanSelect"></select>
+                </div>
+                <div>
+                  <label for="catatanInval">Alasan / Catatan Singkat</label>
+                  <input type="text" id="catatanInval" placeholder="Contoh: Izin sakit / bentrok kuliah" />
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:12px; font-size:14px" id="btnSubmit">
+              ✔ Simpan Presensi
+            </button>
+          </form>
+        </div>
+
+        <!-- History Table Card -->
+        <div class="card">
+          <div class="card-title">
+            <span>Log Presensi Masuk (<span id="totalLogCount">0</span>)</span>
+          </div>
+
+          <div class="filter-bar">
+            <input type="date" id="filterTanggal" onchange="renderAll()" title="Filter Tanggal" />
+            <select id="filterPeran" onchange="renderAll()">
+              <option value="ALL">Semua Peran & Status</option>
+              <option value="A">Asisten (A)</option>
+              <option value="I">Instruktur (I)</option>
+              <option value="INVAL">Hanya Inval</option>
+            </select>
+            <input type="text" id="filterSearch" placeholder="Cari nama, kelas, matkul..." oninput="renderAll()" />
+            <button type="button" class="btn btn-sm" onclick="resetFilters()">Reset</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tanggal & Shift</th>
+                  <th>Lab</th>
+                  <th>Nama Aslab</th>
+                  <th>Peran</th>
+                  <th>Kelas / Matkul</th>
+                  <th>Keterangan</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="logTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MONITORING 6 SHIFT -->
+    <section id="tab-monitoring" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>Monitoring Petugas Shift 1 – 6</span>
+          <input type="date" id="monitorTanggal" style="width:auto" onchange="renderMonitoring()" />
+        </div>
+        <div class="monitor-grid" id="monitorGrid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: REKAP 19 ASLAB -->
+    <section id="tab-rekap" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <div>
+            <span>Rekapitulasi 19 Asisten Lab</span>
+            <span id="rekapPeriodeBadge" class="badge badge-a" style="margin-left:6px">Bulan Ini</span>
+          </div>
+          <div class="rekap-controls">
+            <input type="month" id="rekapBulanFilter" style="width:auto; padding:6px 10px" onchange="renderRekap()" />
+            <button type="button" class="btn btn-sm" onclick="setRekapAllMonths()">Semua Bulan</button>
+            <button type="button" class="btn btn-emerald btn-sm" onclick="exportExcelRekap()">📊 Export Rekap</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Nama Asisten Lab</th>
+                <th>Asisten (A)</th>
+                <th>Instruktur (I)</th>
+                <th>Total Sesi</th>
+                <th>Gantiin (Inval)</th>
+                <th>Digantikan</th>
+              </tr>
+            </thead>
+            <tbody id="rekapTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: JADWAL PRAKTIKUM -->
+    <section id="tab-jadwal" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>Jadwal Praktikum Lab SI/MI — Ganjil 2026/2027</span>
+          <span style="font-size:12px; color:var(--muted)">Ka. Lab. SI: Yudi Irawan Chandra, S.Kom, MMSI.</span>
+        </div>
+        <div class="filter-bar">
+          <select id="jadwalHariFilter" onchange="renderJadwalTab()">
+            <option value="ALL">Semua Hari (Senin - Sabtu)</option>
+            <option value="Senin">Senin</option>
+            <option value="Selasa">Selasa</option>
+            <option value="Rabu">Rabu</option>
+            <option value="Kamis">Kamis</option>
+            <option value="Jumat">Jumat</option>
+            <option value="Sabtu">Sabtu</option>
+          </select>
+          <select id="jadwalLabFilter" onchange="renderJadwalTab()">
+            <option value="ALL">Lab 1 & Lab 2</option>
+            <option value="Lab 1">Lab 1</option>
+            <option value="Lab 2">Lab 2</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Hari</th>
+                <th>Shift & Jam (WIB)</th>
+                <th>Ruang</th>
+                <th>Kelas</th>
+                <th>Mata Kuliah</th>
+                <th>Pintasan</th>
+              </tr>
+            </thead>
+            <tbody id="jadwalTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Pengaturan Google Sheets -->
+  <div class="modal-backdrop" id="sheetsModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Integrasi Google Sheets (Apps Script)</h3>
+        <button class="close-btn" onclick="closeSheetsModal()">&times;</button>
+      </div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:12px">
+        URL Web App Google Apps Script Anda sudah terpasang otomatis. Anda dapat menggantinya sewaktu-waktu di bawah ini jika membuat deployment baru.
+      </p>
+      <div class="form-group">
+        <label for="scriptUrlInput">URL Web App Google Apps Script (/exec)</label>
+        <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px">
+        <button type="button" class="btn" onclick="closeSheetsModal()">Tutup</button>
+        <button type="button" class="btn btn-primary" onclick="saveScriptUrl()">Simpan & Tes Sinkronisasi</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxy7QZ7DtoHb5LIKGw_uG3qT3XzwVElZMNcDEdLvEV2Dw1qUc6_eLMWc5B9fYLOHP97/exec";
+
+    const DAFTAR_ASLAB = [
+      "Abyan Muhammad Farhan",
+      "Agra Arifyasa",
+      "Aiesha Phoebe Amandine",
+      "Artha Graceva",
+      "Atifah Khairunnisa",
+      "Ayatull Rahman Nikola",
+      "Dana Hartha Sandiraja",
+      "Ezraeld Genaro Talapessy",
+      "Faradila Laela Putri",
+      "Farhan Fadhlurrahman",
+      "Ibrahimovic Sheva",
+      "Imanuel Yehezkiel Sulasmono",
+      "Indah Faradilla",
+      "Kemas Ikhsan Kamil",
+      "Laura Alysa Natania Tampubolon",
+      "Muhammad Faisal Basri",
+      "Muhammad Lutfi Darmawan",
+      "Muhammad Rosi Fahmi",
+      "Rafly Ahmad Pramana"
+    ];
+
+    const SHIFTS = [
+      { id: 1, nama: "Shift 1", jam: "07.30 - 09.30" },
+      { id: 2, nama: "Shift 2", jam: "09.30 - 11.30" },
+      { id: 3, nama: "Shift 3", jam: "11.30 - 13.30" },
+      { id: 4, nama: "Shift 4", jam: "13.30 - 15.30" },
+      { id: 5, nama: "Shift 5", jam: "15.30 - 17.30" },
+      { id: 6, nama: "Shift 6", jam: "19.30 - 21.30" }
+    ];
+
+    const JADWAL_RESMI = [
+      // SENIN
+      { hari: "Senin", shift: 2, lab: "Lab 1", kelas: "1SI1R", matkul: "PTI" },
+      { hari: "Senin", shift: 2, lab: "Lab 2", kelas: "1SI2R", matkul: "ALGO A" },
+      { hari: "Senin", shift: 3, lab: "Lab 1", kelas: "1SI1R", matkul: "ALGO A" },
+      { hari: "Senin", shift: 3, lab: "Lab 2", kelas: "2MI1R", matkul: "WEB2" },
+      { hari: "Senin", shift: 4, lab: "Lab 1", kelas: "3MI1R", matkul: "UI/UX" },
+      { hari: "Senin", shift: 4, lab: "Lab 2", kelas: "1SK1R", matkul: "PTI" },
+      { hari: "Senin", shift: 5, lab: "Lab 1", kelas: "1SI2R", matkul: "ALGO B" },
+      { hari: "Senin", shift: 5, lab: "Lab 2", kelas: "1SI1R", matkul: "ALGO B" },
+      { hari: "Senin", shift: 6, lab: "Lab 1", kelas: "LSI1K", matkul: "KOTLIN" },
+      { hari: "Senin", shift: 6, lab: "Lab 2", kelas: "LSK1K", matkul: "PYTHON" },
+      // SELASA
+      { hari: "Selasa", shift: 3, lab: "Lab 1", kelas: "2SI2R", matkul: "DELPHI" },
+      { hari: "Selasa", shift: 3, lab: "Lab 2", kelas: "2SI1R", matkul: "DELPHI" },
+      { hari: "Selasa", shift: 6, lab: "Lab 1", kelas: "2SI3K", matkul: "DELPHI" },
+      { hari: "Selasa", shift: 6, lab: "Lab 2", kelas: "1SI3K", matkul: "ALGO A & PTI & ALGO B" },
+      // RABU
+      { hari: "Rabu", shift: 2, lab: "Lab 1", kelas: "3SI1R", matkul: "KOTLIN" },
+      { hari: "Rabu", shift: 3, lab: "Lab 1", kelas: "1SI2R", matkul: "PTI" },
+      { hari: "Rabu", shift: 5, lab: "Lab 2", kelas: "2SI1R", matkul: "PBO" },
+      { hari: "Rabu", shift: 6, lab: "Lab 1", kelas: "2SI3K", matkul: "PBO" },
+      { hari: "Rabu", shift: 6, lab: "Lab 2", kelas: "3SI2K", matkul: "UI/UX" },
+      // KAMIS
+      { hari: "Kamis", shift: 2, lab: "Lab 1", kelas: "2SK1R", matkul: "PYTHON" },
+      { hari: "Kamis", shift: 5, lab: "Lab 2", kelas: "2SI2R", matkul: "PBO" },
+      { hari: "Kamis", shift: 6, lab: "Lab 1", kelas: "2MI2K", matkul: "PBO" },
+      { hari: "Kamis", shift: 6, lab: "Lab 2", kelas: "LSI2K", matkul: "ALGO A & ALGO B" },
+      // JUMAT
+      { hari: "Jumat", shift: 2, lab: "Lab 1", kelas: "1SK1R", matkul: "ALGO" },
+      { hari: "Jumat", shift: 2, lab: "Lab 2", kelas: "2MI1R", matkul: "DELPHI" },
+      { hari: "Jumat", shift: 3, lab: "Lab 1", kelas: "3SI1R", matkul: "UI/UX" },
+      { hari: "Jumat", shift: 4, lab: "Lab 1", kelas: "3SI1R", matkul: "PYTHON" },
+      { hari: "Jumat", shift: 6, lab: "Lab 1", kelas: "3SI2K", matkul: "PYTHON" },
+      { hari: "Jumat", shift: 6, lab: "Lab 2", kelas: "2MI2K", matkul: "WEB2" }
+    ];
+
+    const ALL_KELAS = [
+      "1SI1R", "1SI2R", "1SI3K", "1SK1R", "2MI1R", "2MI2K",
+      "2SI1R", "2SI2R", "2SI3K", "2SK1R", "3MI1R", "3SI1R",
+      "3SI2K", "LSI1K", "LSI2K", "LSK1K"
+    ];
+
+    const ALL_MATKUL = [
+      "PTI", "ALGO", "ALGO A", "ALGO B", "ALGO A & ALGO B",
+      "ALGO A & PTI & ALGO B", "DELPHI", "PYTHON", "PBO",
+      "WEB1", "WEB2", "KOTLIN", "UI/UX", "PBD", "C", "MOBILE"
+    ];
+
+    let state = {
+      lab: "Lab 1",
+      shift: 2,
+      peran: "A",
+      records: [],
+      scriptUrl: DEFAULT_SCRIPT_URL
+    };
+
+    function storageGet(key, fallback) {
+      try {
+        const val = localStorage.getItem(key);
+        return val ? JSON.parse(val) : fallback;
+      } catch (e) { return fallback; }
+    }
+    function storageSet(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 3000);
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now - offset).toISOString().split("T")[0];
+    }
+
+    function getCurrentMonthISO() {
+      return getTodayISO().slice(0, 7);
+    }
+
+    function formatMonthLabel(ym) {
+      if (!ym) return "Semua Periode";
+      const [y, m] = ym.split("-");
+      const namaBulan = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+      ];
+      const idx = parseInt(m, 10) - 1;
+      return (namaBulan[idx] || m) + " " + y;
+    }
+
+    function getDayName(dateStr) {
+      const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+      const d = new Date(dateStr + "T00:00:00");
+      return isNaN(d.getTime()) ? "Senin" : days[d.getDay()];
+    }
+
+    function init() {
+      state.records = storageGet("aslab_records_v3", []);
+      const savedUrl = storageGet("aslab_script_url", "");
+      state.scriptUrl = savedUrl || DEFAULT_SCRIPT_URL;
+
+      const today = getTodayISO();
+      document.getElementById("tanggal").value = today;
+      document.getElementById("monitorTanggal").value = today;
+      document.getElementById("rekapBulanFilter").value = getCurrentMonthISO();
+
+      const namaSel = document.getElementById("namaAslab");
+      const digantiSel = document.getElementById("digantikanSelect");
+      DAFTAR_ASLAB.forEach(nama => {
+        namaSel.add(new Option(nama, nama));
+        digantiSel.add(new Option(nama, nama));
+      });
+
+      const shiftGrid = document.getElementById("shiftGrid");
+      SHIFTS.forEach(s => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "shift-btn" + (s.id === state.shift ? " active" : "");
+        btn.id = "shiftBtn_" + s.id;
+        btn.innerHTML = `<strong>${s.nama}</strong><span>${s.jam}</span>`;
+        btn.onclick = () => selectShift(s.id);
+        shiftGrid.appendChild(btn);
+      });
+
+      updateSyncBadge();
+      onScheduleParamChange();
+      renderAll();
+      renderJadwalTab();
+
+      if (state.scriptUrl) {
+        syncFromSheets(true);
+      }
+    }
+
+    function selectLab(lab) {
+      state.lab = lab;
+      document.getElementById("btnLab1").className = "seg-btn" + (lab === "Lab 1" ? " active-lab" : "");
+      document.getElementById("btnLab2").className = "seg-btn" + (lab === "Lab 2" ? " active-lab" : "");
+      onScheduleParamChange();
+    }
+
+    function selectShift(id) {
+      state.shift = id;
+      SHIFTS.forEach(s => {
+        document.getElementById("shiftBtn_" + s.id).className = "shift-btn" + (s.id === id ? " active" : "");
+      });
+      onScheduleParamChange();
+    }
+
+    function selectPeran(p) {
+      state.peran = p;
+      document.getElementById("btnPeranA").className = "seg-btn" + (p === "A" ? " active-a" : "");
+      document.getElementById("btnPeranI").className = "seg-btn" + (p === "I" ? " active-i" : "");
+    }
+
+    function onScheduleParamChange() {
+      const tgl = document.getElementById("tanggal").value;
+      const hari = getDayName(tgl);
+      document.getElementById("dayBadge").textContent = hari;
+
+      const match = JADWAL_RESMI.find(j => j.hari === hari && j.shift === state.shift && j.lab === state.lab);
+      const otherLab = state.lab === "Lab 1" ? "Lab 2" : "Lab 1";
+      const otherMatch = JADWAL_RESMI.find(j => j.hari === hari && j.shift === state.shift && j.lab === otherLab);
+
+      const hintText = document.getElementById("hintText");
+      const switchBtn = document.getElementById("btnSwitchLab");
+
+      if (match) {
+        hintText.innerHTML = `Jadwal ${state.lab}: <b>${match.kelas} — ${match.matkul}</b>`;
+      } else {
+        hintText.innerHTML = `Tidak ada jadwal reguler di ${state.lab} pada shift ini.`;
+      }
+
+      if (!match && otherMatch) {
+        switchBtn.style.display = "inline-flex";
+        switchBtn.textContent = `Pindah ke ${otherLab} (${otherMatch.kelas})`;
+      } else {
+        switchBtn.style.display = "none";
+      }
+
+      populateKelasMatkulDropdowns(hari, match);
+    }
+
+    function switchOtherLab() {
+      selectLab(state.lab === "Lab 1" ? "Lab 2" : "Lab 1");
+    }
+
+    function populateKelasMatkulDropdowns(hari, match) {
+      const todayItems = JADWAL_RESMI.filter(j => j.hari === hari);
+      const todayKelas = [...new Set(todayItems.map(j => j.kelas))];
+      const todayMatkul = [...new Set(todayItems.map(j => j.matkul))];
+
+      const kelasSel = document.getElementById("kelasSelect");
+      const matkulSel = document.getElementById("matkulSelect");
+
+      kelasSel.innerHTML = "";
+      matkulSel.innerHTML = "";
+
+      if (todayKelas.length) {
+        const grpToday = document.createElement("optgroup");
+        grpToday.label = `Jadwal Hari ${hari}`;
+        todayKelas.forEach(k => grpToday.appendChild(new Option(k, k)));
+        kelasSel.appendChild(grpToday);
+      }
+      const grpAllK = document.createElement("optgroup");
+      grpAllK.label = "Semua Daftar Kelas";
+      ALL_KELAS.forEach(k => grpAllK.appendChild(new Option(k, k)));
+      kelasSel.appendChild(grpAllK);
+      kelasSel.add(new Option("+ Input Kelas Manual...", "__MANUAL__"));
+
+      if (todayMatkul.length) {
+        const grpTodayM = document.createElement("optgroup");
+        grpTodayM.label = `Jadwal Hari ${hari}`;
+        todayMatkul.forEach(m => grpTodayM.appendChild(new Option(m, m)));
+        matkulSel.appendChild(grpTodayM);
+      }
+      const grpAllM = document.createElement("optgroup");
+      grpAllM.label = "Semua Daftar Mata Kuliah";
+      ALL_MATKUL.forEach(m => grpAllM.appendChild(new Option(m, m)));
+      matkulSel.appendChild(grpAllM);
+      matkulSel.add(new Option("+ Input Matkul Manual...", "__MANUAL__"));
+
+      if (match) {
+        kelasSel.value = match.kelas;
+        matkulSel.value = match.matkul;
+      }
+      toggleManualInput("kelas");
+      toggleManualInput("matkul");
+    }
+
+    function toggleManualInput(type) {
+      const sel = document.getElementById(type + "Select");
+      const inp = document.getElementById(type + "Manual");
+      inp.style.display = sel.value === "__MANUAL__" ? "block" : "none";
+      if (sel.value === "__MANUAL__") inp.focus();
+    }
+
+    function toggleInval() {
+      const checked = document.getElementById("isInval").checked;
+      document.getElementById("invalFields").className = "inval-fields" + (checked ? " show" : "");
+    }
+
+    async function handleSubmit(e) {
+      e.preventDefault();
+      const tanggal = document.getElementById("tanggal").value;
+      const hari = getDayName(tanggal);
+      const shiftObj = SHIFTS.find(s => s.id === state.shift);
+      const nama = document.getElementById("namaAslab").value;
+
+      const kelasVal = document.getElementById("kelasSelect").value === "__MANUAL__"
+        ? document.getElementById("kelasManual").value.trim()
+        : document.getElementById("kelasSelect").value;
+
+      const matkulVal = document.getElementById("matkulSelect").value === "__MANUAL__"
+        ? document.getElementById("matkulManual").value.trim()
+        : document.getElementById("matkulSelect").value;
+
+      const isInval = document.getElementById("isInval").checked;
+      const digantikan = isInval ? document.getElementById("digantikanSelect").value : "";
+      const catatan = isInval ? document.getElementById("catatanInval").value.trim() : "";
+
+      if (isInval && digantikan === nama) {
+        showToast("Nama pengganti dan yang digantikan tidak boleh sama!");
+        return;
+      }
+
+      const record = {
+        id: "ABS-" + Date.now(),
+        tanggal,
+        hari,
+        lab: state.lab,
+        shift: state.shift,
+        jam: shiftObj ? shiftObj.jam : "",
+        nama,
+        peran: state.peran,
+        kelas: kelasVal || "-",
+        matkul: matkulVal || "-",
+        isInval,
+        digantikan,
+        catatan
+      };
+
+      state.records.unshift(record);
+      storageSet("aslab_records_v3", state.records);
+      renderAll();
+
+      document.getElementById("isInval").checked = false;
+      document.getElementById("catatanInval").value = "";
+      toggleInval();
+
+      if (state.scriptUrl) {
+        const btn = document.getElementById("btnSubmit");
+        btn.disabled = true;
+        btn.textContent = "Mengirim ke Google Sheets...";
+        try {
+          await fetch(state.scriptUrl, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain" },
+            body: JSON.stringify(record)
+          });
+          showToast("Presensi tersimpan & terkirim ke Google Sheets!");
+        } catch (err) {
+          showToast("Tersimpan lokal (gagal mengirim ke Sheets).");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "✔ Simpan Presensi";
+        }
+      } else {
+        showToast("Presensi berhasil disimpan!");
+      }
+    }
+
+    async function deleteRecord(id) {
+      if (!confirm("Hapus catatan presensi ini?")) return;
+      state.records = state.records.filter(r => r.id !== id);
+      storageSet("aslab_records_v3", state.records);
+      renderAll();
+
+      if (state.scriptUrl) {
+        try {
+          await fetch(state.scriptUrl, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain" },
+            body: JSON.stringify({ action: "delete", id })
+          });
+        } catch (e) {}
+      }
+      showToast("Data presensi dihapus.");
+    }
+
+    function resetFilters() {
+      document.getElementById("filterTanggal").value = "";
+      document.getElementById("filterPeran").value = "ALL";
+      document.getElementById("filterSearch").value = "";
+      renderAll();
+    }
+
+    function renderAll() {
+      renderLogTable();
+      renderMonitoring();
+      renderRekap();
+    }
+
+    function renderLogTable() {
+      const fTgl = document.getElementById("filterTanggal").value;
+      const fPeran = document.getElementById("filterPeran").value;
+      const fSearch = document.getElementById("filterSearch").value.toLowerCase();
+
+      const filtered = state.records.filter(r => {
+        if (fTgl && r.tanggal !== fTgl) return false;
+        if (fPeran === "A" && r.peran !== "A") return false;
+        if (fPeran === "I" && r.peran !== "I") return false;
+        if (fPeran === "INVAL" && !r.isInval) return false;
+        if (fSearch) {
+          const hay = `${r.nama} ${r.kelas} ${r.matkul} ${r.digantikan}`.toLowerCase();
+          if (!hay.includes(fSearch)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("totalLogCount").textContent = filtered.length;
+      const tbody = document.getElementById("logTableBody");
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:24px">Belum ada data presensi yang sesuai filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => `
+        <tr>
+          <td>
+            <strong>${r.tanggal}</strong> (${r.hari})<br>
+            <span style="font-size:11px; color:var(--muted)">Shift ${r.shift} • ${r.jam}</span>
+          </td>
+          <td><span class="badge badge-lab">${r.lab}</span></td>
+          <td><strong>${r.nama}</strong></td>
+          <td>
+            <span class="badge ${r.peran === 'I' ? 'badge-i' : 'badge-a'}">
+              ${r.peran === 'I' ? 'Instruktur (I)' : 'Asisten (A)'}
+            </span>
+          </td>
+          <td><strong>${r.kelas}</strong><br><span style="font-size:12px; color:var(--muted)">${r.matkul}</span></td>
+          <td>
+            ${r.isInval
+              ? `<span class="badge badge-inval">INVAL</span><div style="font-size:11px; margin-top:3px">Gantiin: <b>${r.digantikan}</b>${r.catatan ? ` (${r.catatan})` : ''}</div>`
+              : `<span style="font-size:12px; color:var(--muted)">Reguler</span>`}
+          </td>
+          <td>
+            <button class="btn btn-sm" style="color:var(--rose)" onclick="deleteRecord('${r.id}')">Hapus</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderMonitoring() {
+      const tgl = document.getElementById("monitorTanggal").value || getTodayISO();
+      const hari = getDayName(tgl);
+      const dayRecords = state.records.filter(r => r.tanggal === tgl);
+      const grid = document.getElementById("monitorGrid");
+
+      grid.innerHTML = SHIFTS.map(s => {
+        const recs = dayRecords.filter(r => Number(r.shift) === s.id);
+        const scheds = JADWAL_RESMI.filter(j => j.hari === hari && j.shift === s.id);
+
+        return `
+          <div class="monitor-card">
+            <div class="monitor-head">
+              <div>
+                <strong>${s.nama}</strong>
+                <span style="font-size:12px; color:var(--muted); margin-left:6px">${s.jam}</span>
+              </div>
+              <span class="badge badge-a">${recs.length} Hadir</span>
+            </div>
+            <div style="font-size:12px; color:#475569; margin-bottom:10px">
+              ${scheds.length
+                ? scheds.map(j => `<div>• <b>${j.lab}:</b> ${j.kelas} (${j.matkul})</div>`).join("")
+                : `<em>Tidak ada jadwal reguler</em>`}
+            </div>
+            <div>
+              ${recs.length
+                ? recs.map(r => `
+                  <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; background:#f8fafc; border-radius:7px; margin-bottom:5px; font-size:12px">
+                    <span><b>${r.nama}</b> (${r.lab})</span>
+                    <span>
+                      <span class="badge ${r.peran === 'I' ? 'badge-i' : 'badge-a'}">${r.peran}</span>
+                      ${r.isInval ? `<span class="badge badge-inval">INVAL</span>` : ''}
+                    </span>
+                  </div>
+                `).join("")
+                : `<div style="font-size:12px; color:var(--muted)">Belum ada asisten absen di shift ini.</div>`}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function setRekapAllMonths() {
+      document.getElementById("rekapBulanFilter").value = "";
+      renderRekap();
+    }
+
+    function renderRekap() {
+      const selectedMonth = document.getElementById("rekapBulanFilter").value;
+      document.getElementById("rekapPeriodeBadge").textContent = formatMonthLabel(selectedMonth);
+
+      const filteredRecords = selectedMonth
+        ? state.records.filter(r => String(r.tanggal || "").startsWith(selectedMonth))
+        : state.records;
+
+      const tbody = document.getElementById("rekapTableBody");
+      tbody.innerHTML = DAFTAR_ASLAB.map((nama, i) => {
+        const myRecs = filteredRecords.filter(r => r.nama === nama);
+        const countA = myRecs.filter(r => r.peran === "A").length;
+        const countI = myRecs.filter(r => r.peran === "I").length;
+        const countInval = myRecs.filter(r => r.isInval).length;
+        const countDigantikan = filteredRecords.filter(r => r.isInval && r.digantikan === nama).length;
+
+        return `
+          <tr>
+            <td>${i + 1}</td>
+            <td><strong>${nama}</strong></td>
+            <td><span class="badge badge-a">${countA}</span></td>
+            <td><span class="badge badge-i">${countI}</span></td>
+            <td><strong>${countA + countI}</strong></td>
+            <td>${countInval ? `<span class="badge badge-inval">${countInval}</span>` : "0"}</td>
+            <td>${countDigantikan}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderJadwalTab() {
+      const fHari = document.getElementById("jadwalHariFilter").value;
+      const fLab = document.getElementById("jadwalLabFilter").value;
+
+      const list = JADWAL_RESMI.filter(j => {
+        if (fHari !== "ALL" && j.hari !== fHari) return false;
+        if (fLab !== "ALL" && j.lab !== fLab) return false;
+        return true;
+      });
+
+      document.getElementById("jadwalTableBody").innerHTML = list.map(j => {
+        const sObj = SHIFTS.find(s => s.id === j.shift);
+        return `
+          <tr>
+            <td><strong>${j.hari}</strong></td>
+            <td>Shift ${j.shift} (${sObj ? sObj.jam : ""})</td>
+            <td><span class="badge badge-lab">${j.lab}</span></td>
+            <td><strong>${j.kelas}</strong></td>
+            <td>${j.matkul}</td>
+            <td>
+              <button class="btn btn-sm btn-primary" onclick="useSchedule('${j.lab}', ${j.shift}, '${j.kelas}', '${j.matkul}')">
+                Isi Absen
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function useSchedule(lab, shift, kelas, matkul) {
+      selectLab(lab);
+      selectShift(shift);
+      document.getElementById("kelasSelect").value = kelas;
+      document.getElementById("matkulSelect").value = matkul;
+      switchTab("absensi", document.querySelector(".tab-btn"));
+      showToast(`Form diisi: ${lab} Shift ${shift} (${kelas} - ${matkul})`);
+    }
+
+    function switchTab(tabId, btnEl) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + tabId).classList.add("active");
+      if (btnEl) btnEl.classList.add("active");
+    }
+
+    function openSheetsModal() {
+      document.getElementById("scriptUrlInput").value = state.scriptUrl || "";
+      document.getElementById("sheetsModal").classList.add("open");
+    }
+    function closeSheetsModal() {
+      document.getElementById("sheetsModal").classList.remove("open");
+    }
+
+    function updateSyncBadge() {
+      const pill = document.getElementById("syncStatus");
+      const txt = document.getElementById("syncStatusText");
+      if (state.scriptUrl) {
+        pill.className = "status-pill connected";
+        txt.textContent = "Terhubung Google Sheets";
+      } else {
+        pill.className = "status-pill";
+        txt.textContent = "Lokal (Belum Konek Sheets)";
+      }
+    }
+
+    async function saveScriptUrl() {
+      const url = document.getElementById("scriptUrlInput").value.trim();
+      if (url && !url.includes("/exec")) {
+        showToast("Pastikan URL berakhiran /exec");
+        return;
+      }
+      state.scriptUrl = url || DEFAULT_SCRIPT_URL;
+      storageSet("aslab_script_url", state.scriptUrl);
+      updateSyncBadge();
+      closeSheetsModal();
+
+      if (state.scriptUrl) {
+        await syncFromSheets();
+      }
+    }
+
+    async function syncFromSheets(silent = false) {
+      if (!state.scriptUrl) {
+        openSheetsModal();
+        return;
+      }
+      const btn = document.getElementById("btnRefresh");
+      btn.disabled = true;
+      btn.textContent = "Sinkron...";
+      try {
+        const res = await fetch(state.scriptUrl);
+        const data = await res.json();
+        if (data && data.status === "ok" && Array.isArray(data.records)) {
+          state.records = data.records;
+          storageSet("aslab_records_v3", state.records);
+          renderAll();
+          if (!silent) showToast(`Sinkron berhasil (${data.records.length} data dari Google Sheets)`);
+        }
+      } catch (err) {
+        if (!silent) showToast("Gagal mengambil data. Pastikan akses Web App diset ke 'Anyone'.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "↻ Sinkron";
+      }
+    }
+
+    // Export Excel Tabel Rapi (.xls)
+    function escapeHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function downloadStyledExcel(title, subtitle, headers, colWidths, rows, centerCols, filename) {
+      const colTags = colWidths.map(w => '<col style="width:' + w + 'px;">').join("");
+      const thHtml = headers.map(h =>
+        '<th style="background-color:#1e3a8a; color:#ffffff; font-weight:bold; border:1px solid #1e293b; padding:9px 10px; text-align:center;">' + escapeHtml(h) + '<' + '/th>'
+      ).join("");
+
+      const trHtml = rows.map((row, rIdx) => {
+        const bg = rIdx % 2 === 1 ? "#f8fafc" : "#ffffff";
+        const tds = row.map((val, cIdx) => {
+          const align = centerCols.includes(cIdx) ? "center" : "left";
+          const isBold = cIdx === 0 || headers[cIdx] === "Nama Asisten Lab" || headers[cIdx] === "Total Sesi";
+          return '<td style="background-color:' + bg + '; border:1px solid #cbd5e1; padding:7px 10px; text-align:' + align + '; ' + (isBold ? 'font-weight:bold;' : '') + '">' + escapeHtml(val) + '<' + '/td>';
+        }).join("");
+        return "<tr>" + tds + "<" + "/tr>";
+      }).join("");
+
+      const openTag = "<";
+      const html = [
+        openTag + 'html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">',
+        openTag + 'head><meta charset="UTF-8" /><style>body, table, td, th { font-family: Calibri, Arial, sans-serif; font-size: 11pt; }<' + '/style><' + '/head>',
+        openTag + 'body>',
+        '<table>',
+        '<tr><td colspan="' + headers.length + '" style="font-size:14pt; font-weight:bold; color:#0f172a; padding:6px 4px;">' + escapeHtml(title) + '<' + '/td><' + '/tr>',
+        '<tr><td colspan="' + headers.length + '" style="font-size:10pt; color:#475569; padding:0 4px 12px 4px;">' + escapeHtml(subtitle) + '<' + '/td><' + '/tr>',
+        '<' + '/table>',
+        '<table style="border-collapse:collapse;">',
+        '<colgroup>' + colTags + '<' + '/colgroup>',
+        '<thead><tr>' + thHtml + '<' + '/tr><' + '/thead>',
+        '<tbody>' + trHtml + '<' + '/tbody>',
+        '<' + '/table>',
+        openTag + '/body>' + openTag + '/html>'
+      ].join("");
+
+      const blob = new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    function exportExcelLog() {
+      if (!state.records.length) return showToast("Belum ada data untuk diekspor.");
+      const headers = ["No", "Tanggal", "Hari", "Lab", "Shift", "Jam Praktikum", "Nama Asisten Lab", "Peran", "Kelas", "Mata Kuliah", "Status", "Digantikan", "Catatan"];
+      const widths = [45, 110, 80, 75, 65, 120, 230, 65, 85, 165, 95, 190, 180];
+      const centerCols = [0, 1, 2, 3, 4, 5, 7, 8, 10];
+
+      const rows = state.records.map((r, i) => [
+        i + 1,
+        r.tanggal,
+        r.hari,
+        r.lab,
+        "Shift " + r.shift,
+        r.jam,
+        r.nama,
+        r.peran,
+        r.kelas,
+        r.matkul,
+        r.isInval ? "INVAL" : "REGULER",
+        r.digantikan || "-",
+        r.catatan || "-"
+      ]);
+
+      downloadStyledExcel(
+        "LOG PRESENSI ASISTEN LAB SI / MI — STMIK JAKARTA STI&K",
+        "Semester Ganjil 2026/2027 • Dicetak pada: " + getTodayISO() + " • Total Data: " + rows.length + " Sesi",
+        headers,
+        widths,
+        rows,
+        centerCols,
+        "Log_Absensi_Aslab_" + getTodayISO() + ".xls"
+      );
+      showToast("File Excel tabel rapi berhasil diunduh!");
+    }
+
+    function exportExcelRekap() {
+      const selectedMonth = document.getElementById("rekapBulanFilter").value;
+      const periodeText = formatMonthLabel(selectedMonth);
+      const filteredRecords = selectedMonth
+        ? state.records.filter(r => String(r.tanggal || "").startsWith(selectedMonth))
+        : state.records;
+
+      const headers = ["No", "Nama Asisten Lab", "Asisten (A)", "Instruktur (I)", "Total Sesi", "Gantiin (Inval)", "Digantikan"];
+      const widths = [45, 250, 105, 115, 105, 125, 115];
+      const centerCols = [0, 2, 3, 4, 5, 6];
+
+      const rows = DAFTAR_ASLAB.map((nama, i) => {
+        const my = filteredRecords.filter(r => r.nama === nama);
+        const a = my.filter(r => r.peran === "A").length;
+        const ins = my.filter(r => r.peran === "I").length;
+        const inv = my.filter(r => r.isInval).length;
+        const dig = filteredRecords.filter(r => r.isInval && r.digantikan === nama).length;
+        return [i + 1, nama, a, ins, a + ins, inv, dig];
+      });
+
+      const fileSuffix = selectedMonth || "Semua_Bulan";
+      downloadStyledExcel(
+        "REKAPITULASI KEHADIRAN 19 ASISTEN LAB SI / MI (" + periodeText.toUpperCase() + ")",
+        "STMIK Jakarta STI&K • Periode: " + periodeText + " • Dicetak pada: " + getTodayISO(),
+        headers,
+        widths,
+        rows,
+        centerCols,
+        "Rekap_19_Aslab_" + fileSuffix + ".xls"
+      );
+      showToast("File Excel rekap periode " + periodeText + " berhasil diunduh!");
+    }
+
+    init();
+  </script>
+</body>
+</html>
